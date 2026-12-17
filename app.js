@@ -336,7 +336,13 @@ $$('[data-count]').forEach(el => cio.observe(el));
     const lh = fs * 1.08, y0 = H / 2 - 12 - lh * (lines.length - 1) / 2;
     lines.forEach((l, i) => ox.fillText(l, W / 2, y0 + i * lh));
     const d = ox.getImageData(0, 0, W, H).data, gap = Math.max(4, Math.round(W / 270)), pts = [];
-    for (let yy = 0; yy < H; yy += gap) for (let xx = 0; xx < W; xx += gap) if (d[(yy * W + xx) * 4 + 3] > 128) pts.push(xx, yy);
+    // a particle per cell the glyph covers at least a little: serif hairlines are thinner than a cell
+    const need = Math.max(2, gap * gap * .18);
+    for (let yy = 0; yy + gap <= H; yy += gap) for (let xx = 0; xx + gap <= W; xx += gap) {
+      let k = 0;
+      for (let j = 0; j < gap && k < need; j++) { let p = ((yy + j) * W + xx) * 4 + 3; for (let i = 0; i < gap; i++, p += 4) if (d[p] > 100) k++; }
+      if (k >= need) pts.push(xx, yy);
+    }
     const n = pts.length / 2, oPX = PX, oPY = PY, oN = N;
     HX = new Float32Array(n); HY = new Float32Array(n); PX = new Float32Array(n); PY = new Float32Array(n); VX = new Float32Array(n); VY = new Float32Array(n); CI = new Uint8Array(n);
     for (let i = 0; i < n; i++) {
